@@ -156,6 +156,85 @@ test('long lessons allow both first and last four-paragraph windows', function (
   assert.throws(function () { engine.generateProblem(passage, function () { return NaN; }); }, /난수/);
 });
 
+test('sentence boundaries vary while preserving every sentence in balanced groups', function () {
+  for (const remainingCount of [7, 8]) {
+    const sentences = ['Given sentence.'].concat(Array.from({ length: remainingCount }, function (_, index) {
+      return 'Sentence ' + (index + 1) + '.';
+    }));
+    const passage = { id: 'sentence-variants', mode: 'single', text: sentences.join(' ') };
+    const patterns = new Set();
+    for (let roll = 0; roll < 60; roll += 1) {
+      const problem = engine.generateProblem(passage, function () { return roll / 60; });
+      const parts = problem.correctOrder.map(function (label) {
+        return problem.cards.find(function (card) { return card.label === label; }).text;
+      });
+      const counts = parts.map(function (part) { return engine.extractSentences(part).length; });
+      patterns.add(counts.join('/'));
+      assert.equal(problem.givenText, sentences[0]);
+      assert.equal(orderedText(problem), passage.text);
+      assert.equal(counts.reduce(function (sum, count) { return sum + count; }, 0), remainingCount);
+      assert.ok(Math.min(...counts) >= 1);
+      assert.ok(Math.max(...counts) - Math.min(...counts) <= 2);
+      assert.equal(problem.variantKey, 'single:' + counts.join(','));
+    }
+    for (const pattern of remainingCount === 7 ? ['3/2/2', '2/3/2', '2/2/3'] : ['2/3/3', '3/2/3', '3/3/2']) {
+      assert.ok(patterns.has(pattern), 'missing sentence split ' + pattern);
+    }
+    assert.throws(function () {
+      engine.generateProblem(passage, function () { return 1; });
+    }, /난수/);
+  }
+});
+
+test('an eleven-paragraph passage can select every contiguous four-paragraph window', function () {
+  const paragraphs = Array.from({ length: 11 }, function (_, index) { return 'Paragraph ' + (index + 1) + '.'; });
+  const passage = { id: 'eleven-paragraphs', mode: 'auto', text: paragraphs.join('\n\n') };
+  for (let start = 0; start < 8; start += 1) {
+    const problem = engine.generateProblem(passage, function () { return start / 8; });
+    assert.equal(problem.variantKey, 'multi:' + start);
+    assert.equal(problem.rangeLabel, (start + 1) + '–' + (start + 4) + '문단 · 전체 11문단');
+    assert.equal(orderedText(problem), paragraphs.slice(start, start + 4).join(' '));
+  }
+});
+
+test('another segmentation is selected without rerolling even when the random value repeats', function () {
+  const examples = [
+    { id: 'single-repeat', mode: 'single', text: 'Given. One. Two. Three. Four. Five. Six. Seven.' },
+    { id: 'multi-repeat', mode: 'auto', text: 'One.\n\nTwo.\n\nThree.\n\nFour.\n\nFive.' },
+  ];
+  for (const passage of examples) {
+    const original = JSON.stringify(passage);
+    let previous = null;
+    for (let turn = 0; turn < 20; turn += 1) {
+      let calls = 0;
+      const problem = engine.generateProblem(passage, function () {
+        calls += 1;
+        assert.ok(calls < 20, 'segmentation must not retry indefinitely');
+        return 0;
+      }, previous);
+      assert.notEqual(problem.variantKey, previous);
+      assert.equal(problem.choices.filter(function (choice) { return choice.isCorrect; }).length, 1);
+      previous = problem.variantKey;
+    }
+    assert.equal(JSON.stringify(passage), original);
+  }
+});
+
+test('a sole segmentation stays valid and its key is independent of answer-card shuffling', function () {
+  for (const passage of [
+    { mode: 'single', text: 'Given. One. Two. Three.' },
+    { mode: 'auto', text: 'Given.\n\nOne.\n\nTwo.\n\nThree.' },
+  ]) {
+    const first = engine.generateProblem(passage, function () { return 0; });
+    const next = engine.generateProblem(passage, function () { return 0.999999; }, first.variantKey);
+    assert.equal(next.variantKey, first.variantKey);
+    assert.equal(orderedText(first), compact(passage.text));
+    assert.equal(orderedText(next), compact(passage.text));
+    assert.notDeepEqual(next.correctOrder, first.correctOrder);
+    assert.ok(next.cards.every(function (card) { return card.text.trim(); }));
+  }
+});
+
 test('the same modules load in a browser context without Node or DOM dependencies', function () {
   const context = vm.createContext({});
   for (const filename of ['passages.js', 'study-engine.js']) {

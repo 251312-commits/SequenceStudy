@@ -68,6 +68,7 @@
     selectedId: null,
     submitted: false,
     lastPassageId: null,
+    lastVariantsByPassage: new Map(),
   };
 
   const includedPassages = () => state.passages.filter((passage) => passage.included);
@@ -174,7 +175,9 @@
     }
     if (!passage.included) return;
     try {
-      const problem = window.SequenceStudyEngine.generateProblem(passage);
+      const previousVariant = state.lastVariantsByPassage.get(passage.id);
+      const problem = window.SequenceStudyEngine.generateProblem(passage, Math.random, previousVariant);
+      state.lastVariantsByPassage.set(passage.id, problem.variantKey);
       state.problem = problem;
       state.selectedId = null;
       state.submitted = false;

@@ -171,26 +171,53 @@
     return order.map(function (label) { return '(' + label + ')'; }).join(' → ');
   }
 
-  function generateProblem(passage, rng = Math.random) {
+  function chooseVariant(variants, previousVariant, rng) {
+    const alternatives = variants.filter(function (variant) {
+      return variant.key !== previousVariant;
+    });
+    const candidates = alternatives.length ? alternatives : variants;
+    return candidates[randomIndex(candidates.length, rng)];
+  }
+
+  function sentenceVariants(total) {
+    const variants = [];
+    const minimum = Math.max(1, Math.floor(total / 3) - 1);
+    const maximum = Math.ceil(total / 3) + 1;
+    // Vary both cut points while keeping all three groups reasonably balanced.
+    for (let first = minimum; first <= maximum; first += 1) {
+      for (let second = minimum; second <= maximum; second += 1) {
+        const third = total - first - second;
+        const sizes = [first, second, third];
+        if (third < 1 || Math.max(...sizes) - Math.min(...sizes) > 2) continue;
+        variants.push({ key: 'single:' + sizes.join(','), sizes: sizes });
+      }
+    }
+    return variants;
+  }
+
+  function generateProblem(passage, rng = Math.random, previousVariant = null) {
     const prepared = preparePassage(passage);
     const segments = prepared.segments;
     let givenText;
     let orderedParts;
     let rangeLabel;
+    let variant;
 
     if (prepared.mode === 'multi') {
-      const start = randomIndex(segments.length - 3, rng);
+      const variants = segments.slice(0, -3).map(function (_, start) {
+        return { key: 'multi:' + start, start: start };
+      });
+      variant = chooseVariant(variants, previousVariant, rng);
+      const start = variant.start;
       givenText = segments[start];
       orderedParts = segments.slice(start + 1, start + 4);
       rangeLabel = (start + 1) + '–' + (start + 4) + '문단 · 전체 ' + segments.length + '문단';
     } else {
       givenText = segments[0];
       const remaining = segments.slice(1);
-      const baseSize = Math.floor(remaining.length / 3);
-      const extra = remaining.length % 3;
+      variant = chooseVariant(sentenceVariants(remaining.length), previousVariant, rng);
       let cursor = 0;
-      orderedParts = LABELS.map(function (_, index) {
-        const size = baseSize + (index < extra ? 1 : 0);
+      orderedParts = variant.sizes.map(function (size) {
         const part = remaining.slice(cursor, cursor + size).join(' ');
         cursor += size;
         return part;
@@ -230,6 +257,7 @@
       correctOrder: correctOrder,
       correctSequence: sequenceText(correctOrder),
       rangeLabel: rangeLabel,
+      variantKey: variant.key,
     };
   }
 

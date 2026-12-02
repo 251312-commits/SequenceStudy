@@ -253,6 +253,56 @@ test('existing storage keys preserve selected range and statistics across reload
   assert.deepEqual([...storage.keys()].sort(), [RANGE_KEY, STATS_KEY].sort());
 });
 
+test('Next resegments a single selected passage for both sentence and paragraph modes', async (t) => {
+  const passages = require('../passages.js');
+  for (const id of ['final-exam-29-01', 'lesson5-colorful-truth-ancient-sculptures']) {
+    await t.test(id, () => {
+      const savedRange = Object.fromEntries(passages.map((passage) => [passage.id, passage.id === id]));
+      const h = boot({ storage: new Map([[RANGE_KEY, JSON.stringify(savedRange)]]) });
+      assert.equal(h.get('range-count').textContent, '1/26');
+      for (let round = 0; round < 5; round += 1) {
+        const previous = h.generated.at(-1);
+        h.choose();
+        h.click('btn-check-answer');
+        h.click('btn-next-problem');
+        const current = h.generated.at(-1);
+        assert.equal(current.passageId, id);
+        // The harness uses a constant RNG, so a fresh random call alone is insufficient.
+        assert.notEqual(current.variantKey, previous.variantKey);
+        if (id.startsWith('lesson5-')) {
+          assert.notEqual(current.rangeLabel, previous.rangeLabel);
+          assert.notEqual(current.givenText, previous.givenText);
+        } else {
+          assert.equal(current.givenText, previous.givenText);
+          assert.notEqual(current.cards.map((card) => card.text).join('\n'),
+            previous.cards.map((card) => card.text).join('\n'));
+        }
+        assert.equal(h.get('feedback-panel').hidden, true);
+        assert.equal(h.get('btn-check-answer').disabled, true);
+        assert.equal(h.get('stat-total').textContent, String(round + 1));
+      }
+      assert.equal(h.errors.length, 0);
+    });
+  }
+});
+
+test('returning to a passage avoids its previous split after practicing another passage', () => {
+  const h = boot();
+  function practice(id) {
+    h.click('main-tab-vault');
+    const row = h.get('vault-list').children.find((item) => item.dataset.passageId === id);
+    h.click(row.querySelector('button'));
+    return h.generated.at(-1);
+  }
+  const first = practice('final-exam-29-01');
+  practice('final-exam-29-02');
+  const again = practice('final-exam-29-01');
+  assert.equal(again.passageId, first.passageId);
+  assert.notEqual(again.variantKey, first.variantKey);
+  assert.equal(h.get('stat-total').textContent, '0');
+  assert.equal(h.errors.length, 0);
+});
+
 test('corrupt or unavailable storage does not prevent practice', async (t) => {
   for (const [name, options, expectNotice] of [
     ['invalid JSON', { storage: new Map([[RANGE_KEY, '{broken'], [STATS_KEY, '{broken']]) }, true],
