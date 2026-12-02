@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="기말범위 영어 지문으로 연습하는 수능형 순서 배열. 학습할 지문을 고르고 문제를 풀어보세요.">
+  <meta name="theme-color" content="#1e3a8a">
+  <title>SequenceStudy · 수능 영어 순서 배열</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./passages.js" defer></script>
+  <script src="./study-engine.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">학습으로 바로 가기</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <div>
+          <h1>SequenceStudy</h1>
+          <p>수능 영어 순서 배열</p>
+        </div>
+      </div>
+      <nav class="main-tabs" role="tablist" aria-label="학습 메뉴">
+        <button id="main-tab-quiz" type="button" role="tab" aria-selected="true" aria-controls="quiz-view">문제 풀기</button>
+        <button id="main-tab-vault" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="input-view">학습 범위 <span id="range-count" class="count-badge">26/26</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-shell">
+    <div class="stats-bar" aria-label="풀이 기록">
+      <div class="stats-values">
+        <span>풀이 <strong id="stat-total">0</strong></span>
+        <span>정답 <strong id="stat-correct">0</strong></span>
+        <span>정답률 <strong id="stat-accuracy">0%</strong></span>
+      </div>
+      <button id="btn-reset-stats" type="button" class="text-button">기록 초기화</button>
+    </div>
+
+    <p id="storage-notice" class="notice" role="status" hidden></p>
+    <p id="app-error" class="notice error-notice" role="alert" hidden></p>
+    <noscript><p class="notice error-notice">문제를 풀려면 브라우저에서 JavaScript를 허용해 주세요.</p></noscript>
+
+    <section id="quiz-view" role="tabpanel" aria-labelledby="main-tab-quiz">
+      <div id="empty-vault-quiz-card" class="panel empty-state" hidden>
+        <span class="empty-symbol" aria-hidden="true">A B C</span>
+        <h2>학습할 지문을 선택해 주세요</h2>
+        <p>학습 범위에서 한 개 이상 선택하면 문제를 풀 수 있습니다.</p>
+        <div class="empty-actions">
+          <button id="btn-empty-go-vault" type="button" class="primary-button">학습 범위 고르기</button>
+          <button id="btn-empty-show-all" type="button" class="secondary-button">전체 선택</button>
+        </div>
+      </div>
+
+      <article id="quiz-problem-card" class="panel quiz-card">
+        <header class="question-heading">
+          <div class="question-heading-top">
+            <span class="eyebrow">순서 배열</span>
+            <span id="problem-meta" class="problem-meta"></span>
+          </div>
+          <h2 id="active-passage-title" tabindex="-1">문제를 준비하고 있습니다.</h2>
+          <p class="question-instruction">주어진 글 다음에 이어질 글의 순서로 가장 적절한 것을 고르세요.</p>
+        </header>
+
+        <div class="given-box">
+          <h3 id="given-label" class="given-label">주어진 글</h3>
+          <p id="given-content" class="passage-text" lang="en"></p>
+        </div>
+
+        <div id="abc-boxes-grid" class="abc-grid"></div>
+
+        <section class="answer-section" aria-label="정답 선택 및 확인">
+          <div id="choices-grid" class="choices-grid" role="group" aria-label="이어질 글의 순서"></div>
+          <div class="answer-actions">
+            <p id="selection-hint" class="selection-hint" aria-live="polite">순서를 선택해 주세요.</p>
+            <button id="btn-check-answer" type="button" class="primary-button" disabled>정답 확인</button>
+            <button id="btn-next-problem" type="button" class="primary-button" hidden>다음 문제 <span aria-hidden="true">→</span></button>
+          </div>
+          <div id="feedback-panel" class="feedback-panel" role="status" hidden></div>
+        </section>
+      </article>
+    </section>
+
+    <section id="input-view" role="tabpanel" aria-labelledby="main-tab-vault" hidden>
+      <div class="panel vault-panel">
+        <header class="vault-heading">
+          <div>
+            <h2>학습 범위</h2>
+            <p>전체 <span id="vault-header-count">26</span>개 중 <strong id="visible-header-count">26</strong>개 선택</p>
+          </div>
+          <div class="range-actions">
+            <button id="btn-show-all" type="button" class="secondary-button small-button">전체 선택</button>
+            <button id="btn-hide-all" type="button" class="text-button">전체 해제</button>
+          </div>
+        </header>
+        <div id="vault-list" class="vault-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">학습 범위와 풀이 기록은 이 브라우저에 저장됩니다.</footer>
+</body>
+</html>
