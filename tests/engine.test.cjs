@@ -25,13 +25,13 @@ function seededRandom(seed) {
   };
 }
 
-test('all 26 original passage objects remain unchanged', function () {
+test('all 26 passages match the restored exam set and original lessons', function () {
   assert.equal(passages.length, 26);
   assert.equal(new Set(passages.map(function (passage) { return passage.id; })).size, 26);
-  // Fingerprint of the original BUILTIN_PASSAGES array in code.html at b0d245f.
+  // Fingerprint after importing csat-passages-final-exam-restored.json with stable site IDs.
   assert.equal(
     createHash('sha256').update(JSON.stringify(passages)).digest('hex'),
-    '5feb9b4747a76d9389cecea4b6c7441f2a7354eb4ff8be0f97166efd0ff22963'
+    '5d8e7e1470e410750c67232178925bc5d28b3f6de63455e23514065590f08198'
   );
 });
 
